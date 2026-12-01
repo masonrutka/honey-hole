@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 
+import { cookies } from "next/headers";
+
 import { supabaseServer } from "@/lib/supabase/server";
+import { NEXT_COOKIE, readNext } from "@/lib/signinNext";
 
 /**
  * Where Google and the emailed sign-in links land.
@@ -16,12 +19,14 @@ export async function GET(request: Request) {
   const tokenHash = url.searchParams.get("token_hash");
   const type = url.searchParams.get("type");
 
-  // Only ever redirect somewhere on this site. `next` comes from a URL, and a
-  // link that carries a session and then forwards to another origin is an open
-  // redirect -- a real one, because the visitor is authenticated by the time it
-  // fires.
-  const requested = url.searchParams.get("next") ?? "/";
-  const next = requested.startsWith("/") && !requested.startsWith("//") ? requested : "/";
+  // The page to return to rides in a cookie, not the query string: Supabase
+  // matches redirect destinations exactly, so a `?next=` here would stop this
+  // URL matching the allow-list and silently divert the whole sign-in to the
+  // Site URL. readNext keeps it a same-origin path -- forwarding an
+  // authenticated visitor off-site would be a genuine open redirect.
+  const store = await cookies();
+  const next = readNext(store.get(NEXT_COOKIE)?.value);
+  store.delete(NEXT_COOKIE);
 
   const supabase = await supabaseServer();
   if (!supabase) {

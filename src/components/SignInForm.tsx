@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { rememberNext, safeNext } from "@/lib/signinNext";
 
 const ERRORS: Record<string, string> = {
   expired: "That sign-in link has already been used or has expired. Send another below.",
@@ -13,15 +14,16 @@ const ERRORS: Record<string, string> = {
 
 export default function SignInForm() {
   const params = useSearchParams();
-  // Where to go after signing in. Same-origin paths only: this ends up in a
-  // redirect URL, and anything else is an open redirect.
-  const raw = params.get("next") ?? "/";
-  const next = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
+  // Where to go after signing in. Validated to a same-origin path, then
+  // carried in a cookie rather than in the redirect URL -- see lib/signinNext.
+  const next = safeNext(params.get("next"));
 
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState<"google" | "email" | null>(null);
   const [error, setError] = useState<string | null>(ERRORS[params.get("error") ?? ""] ?? null);
+
+  const hashError = useHashError();
 
   const supabase = supabaseBrowser();
 
@@ -29,10 +31,12 @@ export default function SignInForm() {
     if (!supabase) return setError(ERRORS.unconfigured);
     setBusy("google");
     setError(null);
+    rememberNext(next);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
+        // Constant, so it matches Supabase's allow-list exactly.
+        redirectTo: `${window.location.origin}/auth/callback`,
       },
     });
     if (error) {
@@ -48,10 +52,11 @@ export default function SignInForm() {
     if (!supabase) return setError(ERRORS.unconfigured);
     setBusy("email");
     setError(null);
+    rememberNext(next);
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
       },
     });
     setBusy(null);
@@ -129,7 +134,9 @@ export default function SignInForm() {
         </div>
       </form>
 
-      {error && <p className="mt-3 text-sm text-slow">{error}</p>}
+      {(error ?? hashError) && (
+        <p className="mt-3 text-sm text-slow">{error ?? hashError}</p>
+      )}
 
       <p className="mt-6 text-xs text-muted">
         No password to forget. We store your email address and nothing else you
@@ -137,4 +144,35 @@ export default function SignInForm() {
       </p>
     </div>
   );
+}
+
+/**
+ * Sign-in failures reported by Supabase in the URL fragment.
+ *
+ * A fragment is never sent to the server, so the callback route cannot see
+ * these at all -- it can only report that no code arrived, which for an
+ * expired link reads as "that link was incomplete" and sends people hunting
+ * for a problem that is not there.
+ *
+ * The hash is state the browser owns, so it is subscribed to rather than read
+ * during render, the same way lib/storage.ts subscribes to localStorage.
+ */
+function subscribeHash(onChange: () => void): () => void {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+}
+
+function useHashError(): string | null {
+  const hash = useSyncExternalStore(
+    subscribeHash,
+    () => window.location.hash,
+    () => "", // The server has no fragment, and never will.
+  );
+  if (!hash) return null;
+
+  const params = new URLSearchParams(hash.slice(1));
+  const code = params.get("error_code");
+  if (!code) return null;
+  if (code === "otp_expired") return ERRORS.expired;
+  return params.get("error_description")?.replace(/\+/g, " ") ?? "That sign-in link did not work.";
 }

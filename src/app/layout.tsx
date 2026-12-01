@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.VERCEL_PROJECT_PRODUCTION_URL
       ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-      : "https://honey-hole-one.vercel.app",
+      : "https://fishhoneyhole.com",
   ),
   title: {
     default: "Honey Hole — Wisconsin lake and fishing intelligence",

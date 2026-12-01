@@ -138,6 +138,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 .
               </p>
             )}
+            {/* Outside the guard above: the site still takes logs and asks for
+                a location whether or not accounts are switched on. */}
+            <p>
+              No tracking, no ads, no analytics.{" "}
+              <Link className="text-accent hover:underline" href="/privacy">
+                What is stored
+              </Link>
+              .
+            </p>
           </div>
         </footer>
       </body>

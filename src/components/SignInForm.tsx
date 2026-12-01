@@ -147,8 +147,10 @@ export default function SignInForm() {
       )}
 
       <p className="mt-6 text-xs text-muted">
-        No password to forget. We store your email address and nothing else you
-        have not typed in yourself.
+        No password to forget. We store your email address, which is never shown
+        to anyone. Continuing with Google also shares the name on your Google
+        account, and that name is what appears on reports you post. An emailed
+        link gives you an anonymous handle instead.
       </p>
     </div>
   );

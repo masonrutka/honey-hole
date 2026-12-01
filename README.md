@@ -8,6 +8,10 @@ scattered across three separate systems and none of it is designed to be read on
 a phone at 5am. Honey Hole joins it together, keyed by the DNR's own waterbody id
 (WBIC), and adds a transparent bite forecast on top.
 
+[**Live at honey-hole-one.vercel.app**](https://honey-hole-one.vercel.app)
+
+![A lake page: the bite forecast, with every factor scored and explained](docs/screenshots/lake.png)
+
 ## What it does
 
 - **Search 5,028 lakes** by name or county, or find the closest water to you.
@@ -19,6 +23,13 @@ a phone at 5am. Honey Hole joins it together, keyed by the DNR's own waterbody i
   contributing factor shown and scored.
 - **Know what to throw** — presentation suggestions matched to season, water
   temperature, sky and wind, each with the reasoning behind it.
+
+|  |  |
+|---|---|
+| ![When to go: hourly bite scores for the next five days](docs/screenshots/timeline.png) | ![What to throw, with the reasoning behind it](docs/screenshots/bait.png) |
+| *Hourly scores for five days, with the best window named.* | *Presentation matched to season, temperature, sky and wind.* |
+| ![Angler-submitted water reports](docs/screenshots/reports.png) | ![The same lake page on a phone](docs/screenshots/mobile-lake.png) |
+| *Angler reports, which feed back into the temperature estimate.* | *Built for a phone at 5am.* |
 
 ## Architecture
 

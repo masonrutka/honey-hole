@@ -31,6 +31,10 @@ a phone at 5am. Honey Hole joins it together, keyed by the DNR's own waterbody i
 | ![Angler-submitted water reports](docs/screenshots/reports.png) | ![The same lake page on a phone](docs/screenshots/mobile-lake.png) |
 | *Angler reports, which feed back into the temperature estimate.* | *Built for a phone at 5am.* |
 
+![Regulations for that specific lake](docs/screenshots/species.png)
+
+*Species with the DNR's own abundance ratings, stocking history, and the regulations that apply to this particular lake.*
+
 ## Architecture
 
 ```

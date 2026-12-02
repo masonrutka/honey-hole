@@ -32,13 +32,14 @@ function headerSafe(value: string): string {
 async function notify(message: string, from: string, path: string | null): Promise<void> {
   const key = process.env.RESEND_API_KEY;
   const to = process.env.FEEDBACK_TO_EMAIL;
-  // Until a domain is verified with Resend, onboarding@resend.dev is the only
-  // address they will send from, and only to the account's own address.
+  // Production sends from the verified domain via FEEDBACK_FROM_EMAIL. The
+  // fallback is Resend's shared address, which only reaches the account's own
+  // inbox -- fine for a local checkout, useless for anyone else.
   const sender = process.env.FEEDBACK_FROM_EMAIL ?? "Honey Hole <onboarding@resend.dev>";
   if (!key || !to) return;
 
   try {
-    await fetch(RESEND_ENDPOINT, {
+    const res = await fetch(RESEND_ENDPOINT, {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -62,8 +63,22 @@ async function notify(message: string, from: string, path: string | null): Promi
         reply_to: validEmail(from) ? from : undefined,
       }),
     });
-  } catch {
-    // Resend down, or a bad key. The row is already saved.
+
+    // fetch only rejects on a transport failure, so every way Resend can
+    // refuse -- an unverified sending domain, a revoked key, a malformed
+    // address -- arrives here as a perfectly resolved promise. Left
+    // unchecked, mail can be dead for weeks while the form keeps saying it
+    // came through, which is exactly what happened the first time this ran.
+    if (!res.ok) {
+      // Status and Resend's own message only. The feedback text and the
+      // sender's address stay out of the log; a notification failure is not
+      // a reason to copy what somebody wrote into a hosting provider's logs.
+      const detail = (await res.text().catch(() => "")).slice(0, 200);
+      console.error(`feedback: Resend refused the notification (${res.status}) ${detail}`);
+    }
+  } catch (cause) {
+    // A genuine transport failure: Resend unreachable, DNS, a timeout.
+    console.error("feedback: could not reach Resend", cause);
   }
 }
 
